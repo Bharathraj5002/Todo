@@ -1,5 +1,0 @@
-docker run --name mongodb --rm -v data:/data/db -d --network goals -e MONGO_INITDB_ROOT_USERNAME=max -e MONGO_INITDB_ROOT_PASSWORD=secret mongo
-
-docker run --rm --name backend --network goals -d -p 80:80 goal_back
-
-docker run --rm -d --name frontend -p 3000:3000 goal_front
