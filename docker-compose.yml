@@ -1,0 +1,52 @@
+version: "3.9"
+
+services:
+  mongodb:
+    image: mongo
+    container_name: mongodb
+    restart: always
+    volumes:
+      - data:/data/db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: max
+      MONGO_INITDB_ROOT_PASSWORD: secret
+    networks:
+      - goals
+
+  backend:
+    image: bharathraj5002/todo-backend:latest
+    # build: ./backend   # Path where your backend Dockerfile is
+    container_name: backend
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      MONGODB_USERNAME: ${MONGODB_USERNAME}
+      MONGODB_PASSWORD: ${MONGODB_PASSWORD}
+    depends_on:
+      - mongodb
+    networks:
+      - goals
+
+  frontend:
+    image: bharathraj5002/todo-frontend:latest
+    # build:
+    #   context: ./frontend  # Path where your frontend Dockerfile is
+    #   dockerfile: Dockerfile
+    container_name: frontend
+    restart: always
+    ports:
+      - "80:80"
+    environment:
+      REACT_APP_API_URL: ${REACT_APP_API_URL}
+    depends_on:
+      - backend
+    networks:
+      - goals
+
+volumes:
+  data:
+
+networks:
+  goals:
+    driver: bridge
