@@ -75,7 +75,6 @@ data "aws_ami" "ubuntu" {
     values = [var.ubuntu_version_filter]
   }
 }
-
 resource "aws_instance" "todo" {
   ami                    = data.aws_ami.ubuntu.id
   instance_type          = var.instance_type
@@ -83,18 +82,42 @@ resource "aws_instance" "todo" {
   vpc_security_group_ids = [aws_security_group.todo_sg.id]
   key_name               = aws_key_pair.todo.key_name
 
+  # User data to install Docker on instance boot
   user_data = <<-EOF
               #!/bin/bash
-              set -e
-              apt-get update -y
-              apt-get install -y docker.io
-              systemctl enable docker
+              # Remove old Docker versions
+              apt remove -y docker docker-engine docker.io containerd runc
+
+              # Update package index and install prerequisites
+              apt update
+              apt install -y ca-certificates curl gnupg lsb-release
+
+              # Add Docker GPG key
+              mkdir -p /etc/apt/keyrings
+              curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+
+              # Set up Docker repository
+              echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+              # Update package index again
+              apt update
+
+              # Install Docker Engine, CLI, Buildx, Compose plugin
+              apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+              # Start and enable Docker service
               systemctl start docker
+              systemctl enable docker
+
+              # Add current user to docker group
               usermod -aG docker ubuntu
+
+              # Display Docker and Compose versions
+              docker --version
+              docker compose version
               EOF
 
   tags = {
     Name = var.instance_name
   }
 }
-

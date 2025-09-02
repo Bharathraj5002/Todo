@@ -7,17 +7,17 @@ import ErrorAlert from './components/UI/ErrorAlert';
 function App({ config }) {
   const apiUrl = config.REACT_APP_API_URL;
   console.log("API URL endpoint:", apiUrl);
+
   const [loadedGoals, setLoadedGoals] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  useEffect(function () {
+  useEffect(() => {
     async function fetchData() {
       setIsLoading(true);
 
       try {
-        const response = await fetch('http://18.220.202.212:8080/goals/');
-
+        const response = await fetch(`${apiUrl}/goals/`);
         const resData = await response.json();
 
         if (!response.ok) {
@@ -28,27 +28,26 @@ function App({ config }) {
       } catch (err) {
         setError(
           err.message ||
-            'Fetching goals fakoiled - the server responsed with an error.'
+            'Fetching goals failed - the server responded with an error.'
         );
       }
+
       setIsLoading(false);
     }
 
     fetchData();
-  }, []);
+  }, [apiUrl]); // dependency on apiUrl in case it changes
 
   async function addGoalHandler(goalText) {
     setIsLoading(true);
 
     try {
-      const response = await fetch('http://18.220.202.212:8080/goals/', {
+      const response = await fetch(`${apiUrl}/goals/`, {
         method: 'POST',
-        body: JSON.stringify({
-          text: goalText,
-        }),
+        body: JSON.stringify({ text: goalText }),
         headers: {
-          'Content-Type': 'application/json'
-        }
+          'Content-Type': 'application/json',
+        },
       });
 
       const resData = await response.json();
@@ -57,22 +56,17 @@ function App({ config }) {
         throw new Error(resData.message || 'Adding the goal failed.');
       }
 
-      setLoadedGoals((prevGoals) => {
-        const updatedGoals = [
-          {
-            id: resData.goal.id,
-            text: goalText,
-          },
-          ...prevGoals,
-        ];
-        return updatedGoals;
-      });
+      setLoadedGoals((prevGoals) => [
+        { id: resData.goal.id, text: goalText },
+        ...prevGoals,
+      ]);
     } catch (err) {
       setError(
         err.message ||
-          'Adding a goal failed - the server responsed with an error.'
+          'Adding a goal failed - the server responded with an error.'
       );
     }
+
     setIsLoading(false);
   }
 
@@ -80,7 +74,7 @@ function App({ config }) {
     setIsLoading(true);
 
     try {
-      const response = await fetch('http://18.220.202.212:8080/goals/' + goalId, {
+      const response = await fetch(`${apiUrl}/goals/${goalId}`, {
         method: 'DELETE',
       });
 
@@ -90,16 +84,16 @@ function App({ config }) {
         throw new Error(resData.message || 'Deleting the goal failed.');
       }
 
-      setLoadedGoals((prevGoals) => {
-        const updatedGoals = prevGoals.filter((goal) => goal.id !== goalId);
-        return updatedGoals;
-      });
+      setLoadedGoals((prevGoals) =>
+        prevGoals.filter((goal) => goal.id !== goalId)
+      );
     } catch (err) {
       setError(
         err.message ||
-          'Deleting the goal failed - the server responsed with an error.'
+          'Deleting the goal failed - the server responded with an error.'
       );
     }
+
     setIsLoading(false);
   }
 
